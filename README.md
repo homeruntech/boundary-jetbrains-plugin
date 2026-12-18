@@ -1,47 +1,76 @@
 # Boundary for Database Tools
 
-Connect to SQL Server through [HashiCorp Boundary](https://developer.hashicorp.com/boundary) from Rider,
-DataGrip, GoLand or IntelliJ IDEA Ultimate. Pick a target and a database, then open a query console as usual.
-The plugin starts a local proxy and passes the credentials Boundary provides to the driver. You don't need
-to open Boundary Desktop, copy a password or maintain a fixed local port.
+Connect to SQL Server through [HashiCorp Boundary](https://developer.hashicorp.com/boundary) without
+copying a database password or starting a local proxy by hand. Pick a target and a database, then use
+your IDE's schema browser and query console as usual.
+
+[Install](#install) · [First connection](#first-connection) · [Convert an existing data source](#convert-an-existing-data-source) · [Troubleshooting](#troubleshooting)
+
+## Requirements
+
+- DataGrip, Rider, GoLand or IntelliJ IDEA Ultimate **2026.2 or later** with Database Tools enabled.
+- [Boundary CLI](https://developer.hashicorp.com/boundary/install) **0.19.5 or later**, or Boundary Desktop with its bundled CLI.
+- A reachable Boundary controller, OIDC sign-in and access to a TCP target that provides SQL Server
+  credentials. Connect to your organization's VPN if required.
 
 ## Install
 
-Use the [JetBrains Marketplace listing](https://plugins.jetbrains.com/plugin/37486-boundary-for-database-tools)
-once JetBrains approves the release. The listing is hidden from search, so use the direct link.
+- **JetBrains Marketplace:** Open the [direct plugin link](https://plugins.jetbrains.com/plugin/37486-boundary-for-database-tools).
+  The listing is hidden from search. Installation becomes available after JetBrains approves the release.
+- **From disk:** If you have a `-signed.zip` from a [GitHub release](https://github.com/homeruntech/boundary-jetbrains-plugin/releases)
+  or your team, open **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select the ZIP without
+  extracting it. GitHub's **Source code** archives are not installable plugins.
 
-For a manual installation, download the `-signed.zip` asset from a
-[release](https://github.com/homeruntech/boundary-jetbrains-plugin/releases) that includes one.
-In **Settings → Plugins → ⚙ → Install Plugin from Disk…**, select the ZIP without extracting it.
-The GitHub source archives are not installable plugins.
+<details>
+<summary>Verify the original 1.0.0 download</summary>
 
 The [v1.0.0 tag](https://github.com/homeruntech/boundary-jetbrains-plugin/tree/v1.0.0) preserves the
 source tree used for the first Marketplace upload. The original signed ZIP has SHA-256
 `1394f62df2d674d04ad18f2ee13279310b7c31e484b4d8b8a0fd01850b33d626`.
 
-## Requirements
-
-- [Boundary CLI](https://developer.hashicorp.com/boundary/install) 0.19.5 or later, or Boundary Desktop with its bundled CLI.
-- IntelliJ IDEA Ultimate, Rider, DataGrip, or GoLand 2026.2 or later, with Database Tools enabled.
-- A reachable Boundary controller, OIDC sign-in and permission to authorize a TCP target that brokers
-  SQL Server credentials. Connect to your organization's VPN if required.
+</details>
 
 ## First connection
 
-1. Open **Settings → Tools → Boundary**. Verify the detected client and controller. The plugin looks for
-   the controller in Settings, then `BOUNDARY_ADDR`, then Boundary Desktop's configuration.
-2. Select **Sign in** and complete OIDC sign-in in your browser. The plugin uses the CLI's sign-in.
-   If you're already signed in to Desktop, you may still need this step.
-3. With a project open, select **Database → + → Boundary Target…** or open the **Boundary** tool window.
-   Choose a target, select **Create data source**, pick a database and click **Create**.
-4. Open a query console for the new data source and try `SELECT 1`. If the database list is empty,
-   check access and download any missing driver files in **Data Sources and Drivers → Drivers**.
+Already have a SQL Server data source? [Convert it](#convert-an-existing-data-source) to keep your
+existing consoles. For a new connection, follow the steps below. The screenshots use DataGrip with demo names.
+
+### 1. Sign in to Boundary
+
+Open **Settings → Tools → Boundary**. Check **Located client** and **Resolved controller**. If either
+is missing, enter the executable path or controller address. Leave **Auth method** on **Automatic**
+unless your administrator specifies a method. Click **Sign in** and complete sign-in in your browser.
+
+The plugin uses the CLI's sign-in. You may need to sign in here even if you're signed in to Boundary Desktop.
+
+[![DataGrip Boundary settings showing the detected client and controller, Automatic authentication and Sign in](assets/01-boundary-settings.png)](assets/01-boundary-settings.png)
+
+### 2. Choose a target
+
+With a project open, click **+ → Boundary Target…** in **Database Explorer** (called **Database** in
+some IDEs). Expand your organization and project, choose a target and click **Use selected target**.
+
+[![The Boundary Target menu and a project tree with orders_ro selected](assets/02-boundary-target.png)](assets/02-boundary-target.png)
+
+Alternatively, open the **Boundary** tool window, choose a target and click **Create data source**.
+
+### 3. Create the data source
+
+Choose a [SQL Server driver](#supported-sql-server-drivers). Open **Database name** to list databases
+you can access, or enter a name. Select **Read-only** if you want an extra guard in the IDE, then click
+**Create**.
+
+[![SQL Server driver choices and the completed Create Boundary Data Source dialog for the Orders demo database](assets/03-create-data-source.png)](assets/03-create-data-source.png)
+
+Open a query console for the new data source and run `SELECT 1` to check the connection. If the database
+list didn't load, check your access and download any missing driver files in **Data Sources and Drivers → Drivers**.
 
 You can also create a global data source from the Welcome screen. Enter the database name manually there;
 loading the list and synchronizing schemas require an open project.
 
 ## How sessions work
 
+- The plugin looks for the controller in Settings, then `BOUNDARY_ADDR`, then Boundary Desktop's configuration.
 - A new data source has a placeholder host such as `orders-demo-ro.boundary.invalid`. At connection time
   the plugin routes the driver to the proxy on `127.0.0.1`. Leave the local port blank for automatic selection.
 - Connections to the same data source can share a session while it has connection budget left. The plugin
