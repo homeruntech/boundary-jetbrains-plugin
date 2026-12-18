@@ -1,0 +1,45 @@
+<!-- Adapted from the IntelliJ Platform Plugin Template; see NOTICE. -->
+<!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
+<idea-plugin>
+    <id>com.homeruntech.boundary</id>
+    <name>Boundary for Database Tools</name>
+    <vendor>Homerun Technologies</vendor>
+    <description>Connects JetBrains Database Tools data sources through HashiCorp Boundary sessions.</description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.database</depends>
+
+    <resource-bundle>messages.BoundaryBundle</resource-bundle>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <applicationService serviceImplementation="com.homeruntech.boundary.ide.BoundarySettings"/>
+        <applicationService serviceImplementation="com.homeruntech.boundary.ide.BoundaryClients"/>
+        <applicationService serviceImplementation="com.homeruntech.boundary.driver.DriverProfiles"/>
+        <applicationService serviceImplementation="com.homeruntech.boundary.ide.BoundaryConnections"/>
+        <applicationConfigurable parentId="tools" id="com.homeruntech.boundary.settings" displayName="Boundary"
+                                 instance="com.homeruntech.boundary.ide.BoundarySettingsConfigurable"/>
+        <notificationGroup id="Boundary" displayType="BALLOON" isLogByDefault="true"/>
+        <toolWindow id="Boundary" anchor="right"
+                    factoryClass="com.homeruntech.boundary.ui.TargetBrowserToolWindowFactory"/>
+    </extensions>
+    <extensions defaultExtensionNs="com.intellij.database">
+        <connectionInterceptor implementation="com.homeruntech.boundary.ide.BoundaryAuthProvider" order="after ssh"/>
+    </extensions>
+    <applicationListeners>
+        <listener class="com.homeruntech.boundary.ide.ConnectionListener"
+                  topic="com.intellij.database.dataSource.DatabaseConnectionManager$Listener"/>
+    </applicationListeners>
+    <actions>
+        <action id="Boundary.CreateFromTarget" class="com.homeruntech.boundary.ui.CreateFromBoundaryTargetAction"
+                text="Boundary Target…">
+            <add-to-group group-id="DatabaseView.AddDataSourceGroup" anchor="last"/>
+            <add-to-group group-id="DatabaseView.AddDataSourceFromCloud" anchor="last"/>
+            <add-to-group group-id="DatabaseView.EmptyState.CreateDataSource" anchor="last"/>
+            <add-to-group group-id="WelcomeScreen.QuickStart" anchor="last"/>
+        </action>
+        <action id="Boundary.UseForDataSource" class="com.homeruntech.boundary.ui.UseBoundaryForDataSourceAction"
+                text="Use Boundary for an Existing Data Source">
+            <add-to-group group-id="DatabaseViewPopupMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>
