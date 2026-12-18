@@ -31,8 +31,8 @@ Goals:
   driver, JetBrains' .NET driver (Rider's default) and jTDS (owner's decision, 2026-12-18). Amazon DocumentDB in 1.1, when a Boundary
   target exists for it (decided by the owner on 2026-12-17). PostgreSQL and Redis follow; the design makes each of
   them one more entry in the driver profile table (5.6), not new machinery.
-- G6. Generic code: nothing specific to one organization (target ids, addresses, names, scopes) is compiled into the plugin,
-  so the repository can be published as open source later without a rewrite.
+- G6. Generic code: no organization's target ids, addresses, names or scopes are compiled into the plugin.
+  Each developer selects a controller and targets at runtime.
 
 Non-goals:
 
@@ -185,18 +185,19 @@ Picked: B. The owner chose it on 2026-12-17, with one amendment from the owner: 
 
 ### 5.1 Repository and distribution
 
-- Repository `homeruntech/boundary-jetbrains-plugin`, private. The owner decided on 2026-12-17 to start private,
-  keep the code generic, and publish it as open source later.
+- Repository `homeruntech/boundary-jetbrains-plugin`. The owner decided on 2026-12-17 to start private and
+  keep the code generic. On 2026-12-18, Deniz İrgin approved preparing an open-source distribution under
+  Homerun Technologies with a new history starting at the 1.0.0 source tree.
 - Plugin id `com.homeruntech.boundary`, display name "Boundary for Database Tools" (owner's decision, 2026-12-17;
   the id cannot change after the first Marketplace upload).
-- License: Apache-2.0, added as `LICENSE` when the repository is published (owner's decision, 2026-12-17). Material
+- License: Apache-2.0, in `LICENSE` (owner's decision, 2026-12-17). Material
   kept from the plugin template carries the template's attribution in a `NOTICE` file from the start.
-- Every dependency must have a license compatible with a later open source release.
+- Every dependency must have a license compatible with open source distribution.
 - Distribution: a hidden JetBrains Marketplace plugin under a `homeruntech` vendor organization (owner's decision,
   2026-12-17, over a self-hosted `updatePlugins.xml`). CI builds and signs every release. The owner uploads the
   first signed release by hand and selects Hidden in that upload; CI uploads the later releases with a Marketplace
-  token. Developers install from the direct link and get updates through the IDE. Each upload passes JetBrains'
-  review. Publishing as open source later means removing the hidden flag.
+  token. Each upload passes JetBrains' review. Source publication does not change the listing's visibility.
+  The listing remains accessible by direct link. Updates do not request a separate version-level hold.
 
 ### 5.2 Boundary client discovery
 

@@ -10,9 +10,9 @@ session.</p>
 <ul>
   <li>Pick a Boundary target and create a data source in a few clicks.</li>
   <li>Sign in with your organization's OIDC provider, using the Boundary CLI or Boundary Desktop.</li>
-  <li>Each connection opens a Boundary session and a local proxy and uses the credentials Boundary brokers for it.
-    Passwords are never stored.</li>
-  <li>Sessions end when you disconnect or close the IDE.</li>
+  <li>Boundary provides database credentials for each session. Connections to the same data source can share a
+    session and its local proxy. The plugin does not save the database password.</li>
+  <li>The plugin ends the session when its last connection closes or you exit the IDE.</li>
   <li>SQL Server with the Microsoft JDBC, JetBrains .NET and jTDS drivers.</li>
 </ul>
 <p>Requires the Boundary CLI or Boundary Desktop and access to a Boundary controller.</p>

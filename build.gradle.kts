@@ -88,7 +88,8 @@ intellijPlatform {
 
     publishing {
         token.set(providers.environmentVariable("PUBLISH_TOKEN"))
-        hidden.set(true)
+        // This flag controls the update only. The Marketplace listing stays Hidden.
+        hidden.set(false)
     }
 
     pluginVerification {
@@ -132,7 +133,7 @@ providers.gradleProperty("reviewedPluginZip").orNull?.let { archivePath ->
 }
 
 tasks.processResources {
-    from("NOTICE") {
+    from(listOf("LICENSE", "NOTICE")) {
         into("META-INF")
     }
     from("licenses/intellij-platform-plugin-template.LICENSE") {

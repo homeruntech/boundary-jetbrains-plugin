@@ -1,15 +1,56 @@
 # Boundary for Database Tools
 
-Connect to SQL Server from JetBrains Database Tools through [HashiCorp Boundary](https://developer.hashicorp.com/boundary).
-Browse the targets you can access, then connect through a local proxy using database credentials that Boundary
-brokers for the session. You don't need to enter a database password, and the plugin doesn't save the brokered
-password. Disconnecting or closing the IDE ends the session.
+Connect to SQL Server through [HashiCorp Boundary](https://developer.hashicorp.com/boundary) from Rider,
+DataGrip, GoLand or IntelliJ IDEA Ultimate. Pick a target and a database, then open a query console as usual.
+The plugin starts a local proxy and passes the credentials Boundary provides to the driver. You don't need
+to open Boundary Desktop, copy a password or maintain a fixed local port.
+
+## Install
+
+Use the [JetBrains Marketplace listing](https://plugins.jetbrains.com/plugin/37486-boundary-for-database-tools)
+once JetBrains approves the release. The listing is hidden from search, so use the direct link.
+
+For a manual installation, download the `-signed.zip` asset from a
+[release](https://github.com/homeruntech/boundary-jetbrains-plugin/releases) that includes one.
+In **Settings → Plugins → ⚙ → Install Plugin from Disk…**, select the ZIP without extracting it.
+The GitHub source archives are not installable plugins.
+
+The [v1.0.0 tag](https://github.com/homeruntech/boundary-jetbrains-plugin/tree/v1.0.0) preserves the
+source tree used for the first Marketplace upload. The original signed ZIP has SHA-256
+`1394f62df2d674d04ad18f2ee13279310b7c31e484b4d8b8a0fd01850b33d626`.
 
 ## Requirements
 
 - [Boundary CLI](https://developer.hashicorp.com/boundary/install) 0.19.5 or later, or Boundary Desktop with its bundled CLI.
 - IntelliJ IDEA Ultimate, Rider, DataGrip, or GoLand 2026.2 or later, with Database Tools enabled.
-- A Boundary account with OIDC sign-in and access to a SQL Server target with brokered credentials.
+- A reachable Boundary controller, OIDC sign-in and permission to authorize a TCP target that brokers
+  SQL Server credentials. Connect to your organization's VPN if required.
+
+## First connection
+
+1. Open **Settings → Tools → Boundary**. Verify the detected client and controller. The plugin looks for
+   the controller in Settings, then `BOUNDARY_ADDR`, then Boundary Desktop's configuration.
+2. Select **Sign in** and complete OIDC sign-in in your browser. The plugin uses the CLI's sign-in.
+   If you're already signed in to Desktop, you may still need this step.
+3. With a project open, select **Database → + → Boundary Target…** or open the **Boundary** tool window.
+   Choose a target, select **Create data source**, pick a database and click **Create**.
+4. Open a query console for the new data source and try `SELECT 1`. If the database list is empty,
+   check access and download any missing driver files in **Data Sources and Drivers → Drivers**.
+
+You can also create a global data source from the Welcome screen. Enter the database name manually there;
+loading the list and synchronizing schemas require an open project.
+
+## How sessions work
+
+- A new data source has a placeholder host such as `orders-demo-ro.boundary.invalid`. At connection time
+  the plugin routes the driver to the proxy on `127.0.0.1`. Leave the local port blank for automatic selection.
+- Connections to the same data source can share a session while it has connection budget left. The plugin
+  does not save the brokered password in the data source. The CLI manages your sign-in in the OS credential store.
+- When the last connection closes or the IDE exits normally, the plugin requests session cancellation and
+  stops its proxy. Credential revocation depends on your Boundary and credential provider configuration.
+- A new connection can get a fresh session after expiry. The plugin does not replay interrupted queries.
+  If your sign-in expires, use the **Sign in** notification and reconnect.
+- The database user determines what you can access. The IDE's **Read-only** checkbox is an additional guard.
 
 ## Supported SQL Server drivers
 
@@ -21,20 +62,6 @@ For targets on port 1433, the dialog selects the IDE's preferred SQL Server driv
 Microsoft JDBC. You can choose any of the three. The proxy connects through loopback, so the Microsoft and
 JetBrains drivers trust the server certificate. jTDS keeps its `ssl` setting except that `authenticate` becomes
 `require`: encryption stays mandatory, but the driver no longer verifies the server certificate.
-
-## Install
-
-Install from the hidden JetBrains Marketplace page: https://plugins.jetbrains.com/plugin/37486-boundary-for-database-tools
-(available after JetBrains approves the upload).
-After installing, you receive updates through the IDE.
-
-## First use
-
-1. Open the **Boundary** tool window or **Settings | Tools | Boundary**. Set the controller address if it is not
-   detected, then select **Sign in** and complete sign-in in your browser.
-2. In the **Boundary** tool window, select a target and click **Create data source**. Choose a SQL Server driver
-   and optionally enter a database name.
-3. Connect to the new data source from the **Database** tool window or open a query console for it.
 
 ## Convert an existing data source
 
@@ -51,6 +78,10 @@ and disable any SSH tunnel before converting.
 - Linux without a credential store supported by the Boundary client.
 - Databases other than SQL Server.
 - SSH tunnels on Boundary data sources. The Boundary proxy replaces the SSH tunnel.
+
+For safety the plugin also refuses `ApplicationIntent=ReadOnly` routing, which can redirect the driver
+away from the proxy. With jTDS, turn off JDBC logging and restart the driver process. If you use SSL,
+use TDS 8.0. See the [driver rules](docs/design.md#56-driver-profiles).
 
 ## Troubleshooting
 
@@ -91,7 +122,7 @@ Find the message you saw below. The IDE fills in values shown as `{0}` and `{1}`
 - The connection through the Boundary proxy failed (SQL state {0}). Connect again; if it keeps failing, check the target with your Boundary administrator.
 - The Boundary session {0} could not be cancelled. It ends by itself when it expires; you can also run: boundary sessions cancel -id {0}
 
-## For developers
+## Development
 
 Use JDK 21. Run `./gradlew buildPlugin` to build the ZIP in `build/distributions/` and `./gradlew check` to
 run the checks and tests. On Windows, use `.\gradlew.bat` instead of `./gradlew`.
@@ -99,6 +130,13 @@ run the checks and tests. On Windows, use `.\gradlew.bat` instead of `./gradlew`
 To launch a sandbox using an installed IDE, set `LOCAL_IDE_PATH` to its installation folder and run
 `./gradlew runLocalIde`.
 
-The live SQL Server test is opt-in. Sign in to Boundary with the CLI, make your controller address available
-as `BOUNDARY_ADDR`, and run `./gradlew test --tests '*LiveStageTest' -Dboundary.live.target=<target-id>` with the
-ID of a SQL Server target that brokers credentials.
+The default tests run without a Boundary account or a live database. See [Contributing](CONTRIBUTING.md)
+for the opt-in live test and [Releasing](RELEASING.md) for the signed artifact workflow.
+
+[Design](docs/design.md) · [Architecture decisions](docs/adr/) · [Glossary](GLOSSARY.md) ·
+[Changelog](CHANGELOG.md) · [Report a security issue](SECURITY.md)
+
+## License
+
+Copyright 2026 Homerun Technologies. Licensed under the [Apache License, Version 2.0](LICENSE).
+See [NOTICE](NOTICE) for third-party attribution.

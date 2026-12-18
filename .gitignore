@@ -6,3 +6,12 @@
 build
 out
 *.iml
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+chain.crt
+*.log
