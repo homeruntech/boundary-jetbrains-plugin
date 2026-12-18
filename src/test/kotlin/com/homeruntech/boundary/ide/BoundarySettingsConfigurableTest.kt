@@ -1,5 +1,6 @@
 package com.homeruntech.boundary.ide
 
+import com.homeruntech.boundary.fake.ExitedProcess
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.testFramework.replaceService
 import java.awt.Component

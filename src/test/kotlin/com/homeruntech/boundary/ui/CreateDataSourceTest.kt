@@ -3,7 +3,6 @@ package com.homeruntech.boundary.ui
 import com.homeruntech.boundary.client.BoundaryFailure
 import com.homeruntech.boundary.client.LaunchSpec
 import com.homeruntech.boundary.client.ProcessLauncher
-import com.homeruntech.boundary.client.SystemProcessLauncher
 import com.homeruntech.boundary.client.Target
 import com.homeruntech.boundary.driver.DriverProfile
 import com.homeruntech.boundary.driver.DriverProfiles
@@ -697,7 +696,7 @@ class CreateDataSourceTest : FakeDatabaseTest() {
         val launcher = object : ProcessLauncher {
             override fun start(spec: LaunchSpec): Process {
                 assertFalse("CLI launch on EDT", SwingUtilities.isEventDispatchThread())
-                return SystemProcessLauncher().start(LaunchSpec(fake.executable() + spec.command.drop(1), spec.environment + fakeEnvironment))
+                return fake.completeCommand(spec)
             }
         }
         return clients(launcher, inherited = fakeEnvironment) to fake

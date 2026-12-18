@@ -26,3 +26,4 @@ agent or worker model.
 
 - Design: `docs/design.md` ("design section N" in the ADRs refers to it). Vocabulary: `GLOSSARY.md`.
   Decisions: `docs/adr/`.
+- Release steps, signing certificate renewal and the Marketplace setup: `RELEASING.md`.

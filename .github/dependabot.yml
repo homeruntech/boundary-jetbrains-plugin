@@ -1,0 +1,27 @@
+# Weekly update pull requests for Gradle plugins and dependencies, and for GitHub Actions.
+# The IntelliJ Platform target (`intellijIdea(...)` in build.gradle.kts) and `verifierRiderVersions`
+# in gradle.properties are not updated by Dependabot; see RELEASING.md.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      # Compile-only: at run time the plugin uses the copy the IDE bundles, so it must not be newer than the one in
+      # the oldest supported IDE (sinceBuild). Raise it together with sinceBuild.
+      - dependency-name: "org.jetbrains.kotlinx:kotlinx-serialization-json"
+      # The Kotlin compiler must not target a newer standard library than the oldest supported IDE bundles
+      # (kotlin.stdlib.default.dependency=false). Raise its minor and major version together with sinceBuild.
+      - dependency-name: "org.jetbrains.kotlin*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      kotlin:
+        patterns:
+          - "org.jetbrains.kotlin*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

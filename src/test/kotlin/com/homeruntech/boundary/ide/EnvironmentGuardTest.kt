@@ -4,6 +4,7 @@ import com.homeruntech.boundary.client.Authorization
 import com.homeruntech.boundary.client.BoundaryException
 import com.homeruntech.boundary.client.BoundaryFailure
 import com.homeruntech.boundary.client.LaunchSpec
+import com.homeruntech.boundary.fake.ExitedProcess
 import com.intellij.testFramework.LoggedErrorProcessor
 import com.intellij.testFramework.LoggedErrorProcessor.Action
 import com.intellij.testFramework.fixtures.BasePlatformTestCase

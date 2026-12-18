@@ -8,6 +8,7 @@ import com.homeruntech.boundary.client.LaunchSpec
 import com.homeruntech.boundary.client.LocatorEnvironment
 import com.homeruntech.boundary.client.Os
 import com.homeruntech.boundary.client.ProcessLauncher
+import com.homeruntech.boundary.fake.ExitedProcess
 import com.intellij.util.xmlb.XmlSerializer
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -15,9 +16,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.OutputStream
 import java.nio.file.Path
-import java.util.stream.Stream
 
 class BoundaryClientsTest {
     private val configuredClient = Path.of("test tools", "boundary").toAbsolutePath()
@@ -159,17 +158,4 @@ internal class RecordingLauncher(
         calls += spec
         return startProcess(spec.command)
     }
-}
-
-internal class ExitedProcess(stdout: String = "", private val exitCode: Int = 0) : Process() {
-    private val output = stdout.byteInputStream()
-    private val error = "".byteInputStream()
-
-    override fun getOutputStream(): OutputStream = OutputStream.nullOutputStream()
-    override fun getInputStream() = output
-    override fun getErrorStream() = error
-    override fun waitFor(): Int = exitCode
-    override fun exitValue(): Int = exitCode
-    override fun destroy() = Unit
-    override fun descendants(): Stream<ProcessHandle> = Stream.empty()
 }

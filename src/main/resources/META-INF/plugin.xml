@@ -4,7 +4,19 @@
     <id>com.homeruntech.boundary</id>
     <name>Boundary for Database Tools</name>
     <vendor>Homerun Technologies</vendor>
-    <description>Connects JetBrains Database Tools data sources through HashiCorp Boundary sessions.</description>
+    <description><![CDATA[
+<p>Connect JetBrains Database Tools data sources through HashiCorp Boundary, with credentials brokered for every
+session.</p>
+<ul>
+  <li>Pick a Boundary target and create a data source in a few clicks.</li>
+  <li>Sign in with your organization's OIDC provider, using the Boundary CLI or Boundary Desktop.</li>
+  <li>Each connection opens a Boundary session and a local proxy and uses the credentials Boundary brokers for it.
+    Passwords are never stored.</li>
+  <li>Sessions end when you disconnect or close the IDE.</li>
+  <li>SQL Server with the Microsoft JDBC, JetBrains .NET and jTDS drivers.</li>
+</ul>
+<p>Requires the Boundary CLI or Boundary Desktop and access to a Boundary controller.</p>
+    ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.database</depends>

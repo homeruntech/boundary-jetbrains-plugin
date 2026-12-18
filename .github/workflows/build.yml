@@ -35,13 +35,32 @@ jobs:
         os: [ ubuntu-latest, windows-latest, macos-latest ]
     steps:
 
-      # Free GitHub Actions Environment Disk Space: the platform tests unpack a whole test IDE.
+      # A cached build used 7.2 GiB; allow room for a cold IDE unpack and cache staging too.
       - name: Maximize Build Space
         if: runner.os == 'Linux'
-        uses: jlumbroso/free-disk-space@v2.0.0
-        with:
-          preinstalled-runtimes: false
-          large-packages: true
+        shell: bash
+        env:
+          REQUIRED_FREE_GIB: 20
+        run: &free-build-space |
+          available_kib() { df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 {print $4}'; }
+          required_kib=$((REQUIRED_FREE_GIB * 1024 * 1024))
+          echo "Free before cleanup: $(available_kib) KiB"
+          # Start with the quick removals. The Android SDK has many more files.
+          for sdk in /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/lib/android; do
+            if (( $(available_kib) >= required_kib )); then
+              break
+            fi
+            if [[ -d "$sdk" ]]; then
+              echo "Removing unused SDK: $sdk"
+              sudo rm -rf -- "$sdk"
+            fi
+          done
+          free_kib=$(available_kib)
+          echo "Free after cleanup: $free_kib KiB"
+          if (( free_kib < required_kib )); then
+            echo "::error::Could not make ${REQUIRED_FREE_GIB} GiB available for Gradle and IDEs."
+            exit 1
+          fi
 
       # Check out the current repository
       - name: Fetch Sources
@@ -61,6 +80,23 @@ jobs:
       - name: Check and build plugin
         shell: bash
         run: ./gradlew check buildPlugin
+
+      - name: Report disk space
+        if: ${{ always() && runner.os == 'Linux' }}
+        shell: bash
+        run: &report-disk-space df -Pk "$GITHUB_WORKSPACE"
+
+      - name: Report Windows test timings
+        if: ${{ always() && runner.os == 'Windows' }}
+        shell: pwsh
+        run: |
+          Get-ChildItem build/test-results/test -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue |
+            ForEach-Object {
+              $document = [xml]::new()
+              $document.Load($_.FullName)
+              $suite = $document.testsuite
+              "$($suite.name) : $($suite.time) s, $($suite.tests) tests, $($suite.skipped) skipped, $($suite.failures) failed"
+            }
 
       # Store an already-built plugin as an artifact for downloading
       - name: Upload artifact
@@ -88,12 +124,21 @@ jobs:
         ide: [ IU, RD, DB, GO ]
     steps:
 
-      # Free GitHub Actions Environment Disk Space
+      # IntelliJ IDEA and Rider exhausted the disk after SDK-only cleanup (~34 GiB free).
+      # At ~42 GiB free both families completed in the main Build.
       - name: Maximize Build Space
+        if: matrix.ide == 'IU' || matrix.ide == 'RD'
         uses: jlumbroso/free-disk-space@v2.0.0
         with:
           preinstalled-runtimes: false
           large-packages: true
+
+      - name: Maximize Build Space
+        if: matrix.ide == 'DB' || matrix.ide == 'GO'
+        shell: bash
+        env:
+          REQUIRED_FREE_GIB: 30
+        run: *free-build-space
 
       # Check out the current repository
       - name: Fetch Sources
@@ -115,6 +160,11 @@ jobs:
 
       - name: Verify plugin
         run: ./gradlew verifyPlugin -PverifierIde=${{ matrix.ide }}
+
+      - name: Report disk space
+        if: ${{ always() }}
+        shell: bash
+        run: *report-disk-space
 
       # Collect Plugin Verifier Result
       - name: Collect Plugin Verifier Result

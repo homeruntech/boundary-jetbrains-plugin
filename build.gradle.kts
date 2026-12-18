@@ -1,4 +1,5 @@
 // Adapted from the IntelliJ Platform Plugin Template; see NOTICE.
+import org.jetbrains.changelog.Changelog
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType.DataGrip
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType.GoLand
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType.IntellijIdeaUltimate
@@ -18,7 +19,7 @@ val liveDriver = configurations.create("liveDriver") { isTransitive = false }
 val recordingRuntime = configurations.create("recordingRuntime") { isTransitive = false }
 
 dependencies {
-    liveDriver("com.microsoft.sqlserver:mssql-jdbc:13.2.1.jre11")
+    liveDriver("com.microsoft.sqlserver:mssql-jdbc:13.6.3.jre11")
     recordingRuntime(kotlin("stdlib"))
     compileOnly("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     testImplementation("junit:junit:4.13.2")
@@ -66,6 +67,16 @@ intellijPlatform {
     pluginConfiguration {
         ideaVersion {
             sinceBuild = "262"
+        }
+        // Marketplace "What's New": this version's CHANGELOG.md section, or Unreleased before the release commit.
+        val changelog = project.changelog
+        changeNotes = providers.gradleProperty("version").map { pluginVersion ->
+            with(changelog) {
+                renderItem(
+                    (getOrNull(pluginVersion) ?: getUnreleased()).withHeader(false).withEmptySections(false),
+                    Changelog.OutputType.HTML,
+                )
+            }
         }
     }
 

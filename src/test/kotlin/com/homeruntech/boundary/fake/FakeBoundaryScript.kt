@@ -1,5 +1,6 @@
 package com.homeruntech.boundary.fake
 
+import com.homeruntech.boundary.client.LaunchSpec
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -87,6 +88,23 @@ class FakeBoundaryScript(private val controller: String, private val proxyToken:
             "FAKE_BOUNDARY_RECORD" to record.toString(),
             "FAKE_BOUNDARY_REMOVED" to removedVariables.joinToString(","),
         )
+
+        /** Use only for immediate responses. OS environment, streaming and lifetime tests need the executable. */
+        internal fun completeCommand(spec: LaunchSpec): Process {
+            val arguments = spec.command.drop(1)
+            check(arguments.first() !in setOf("connect", "authenticate"))
+            check(spec.environment["FAKE_BOUNDARY_REMOVED"].isNullOrEmpty())
+            val invocation = prepareInvocation(arguments, spec.environment + environment()) ?: return ExitedProcess(exitCode = 2)
+            val response = invocation.response
+            invocation.ended()
+            if (response == null) return ExitedProcess(exitCode = 2)
+            check(response.getValue("delayMs").jsonPrimitive.long == 0L)
+            return ExitedProcess(
+                stdout = response.getValue("stdout").jsonPrimitive.content,
+                stderr = response.getValue("stderr").jsonPrimitive.content,
+                exitCode = response.getValue("exit").jsonPrimitive.int,
+            )
+        }
 
         fun recordText(): String = FakeRecord(record).read().joinToString("\n")
 

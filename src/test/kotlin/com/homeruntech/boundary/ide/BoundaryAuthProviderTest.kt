@@ -4,6 +4,7 @@ import com.homeruntech.boundary.client.BoundaryFailure
 import com.homeruntech.boundary.client.LaunchSpec
 import com.homeruntech.boundary.client.ProcessLauncher
 import com.homeruntech.boundary.client.SystemProcessLauncher
+import com.homeruntech.boundary.fake.ExitedProcess
 import com.homeruntech.boundary.fake.FakeBoundaryScript
 import com.homeruntech.boundary.fake.FakeResponse
 import com.homeruntech.boundary.fake.FakeStartup
@@ -84,7 +85,7 @@ abstract class DatabaseTest : BasePlatformTestCase() {
     }
 }
 
-abstract class FakeDatabaseTest : DriverTest() {
+abstract class FakeDatabaseTest(private val completeCliCommandsInProcess: Boolean = false) : DriverTest() {
     protected lateinit var script: FakeBoundaryScript.Run
     protected val probes = AtomicInteger()
     protected val proxies = CopyOnWriteArrayList<Process>()
@@ -93,6 +94,7 @@ abstract class FakeDatabaseTest : DriverTest() {
     protected fun installFake(
         forwardTo: Int? = null,
         guard: EnvironmentGuard = IdeEnvironmentGuard(),
+        completeInProcess: Boolean = completeCliCommandsInProcess,
         before: FakeBoundaryScript.() -> Unit = {},
     ) {
         val plan = FakeBoundaryScript(CONTROLLER, TOKEN).apply(before)
@@ -113,6 +115,7 @@ abstract class FakeDatabaseTest : DriverTest() {
                     probes.incrementAndGet()
                     return ExitedProcess("Version Number: 0.21.3\n")
                 }
+                if (completeInProcess && spec.command[1] != "connect") return script.completeCommand(spec)
                 val command = script.executable() + spec.command.drop(1)
                 return SystemProcessLauncher().start(LaunchSpec(command, spec.environment + script.environment())).also {
                     if (spec.command[1] == "connect") proxies.add(it)
@@ -130,7 +133,7 @@ abstract class FakeDatabaseTest : DriverTest() {
     protected fun cancelled() = script.invocations().filter { it.arguments.take(2) == listOf("sessions", "cancel") }
         .map { it.arguments[3] }
 
-    // Generous: each step starts a fake CLI JVM, which takes seconds on a loaded Windows CI runner.
+    // Proxy startup and shutdown still involve a child JVM on every platform.
     protected fun awaitStopped(count: Int = 1, seconds: Long = 30) {
         await(seconds) {
             val listeners = script.listeners()
@@ -149,7 +152,7 @@ abstract class FakeDatabaseTest : DriverTest() {
     }
 }
 
-class BoundaryAuthProviderTest : FakeDatabaseTest() {
+class BoundaryAuthProviderTest : FakeDatabaseTest(completeCliCommandsInProcess = true) {
     private lateinit var auth: DatabaseAuthProvider
     private val login = SQLException("SENTINEL-PASSWORD-1", "28000")
     private val events = ConnectionListener()
@@ -231,7 +234,7 @@ class BoundaryAuthProviderTest : FakeDatabaseTest() {
         ds.driverClass = "net.sourceforge.jtds.jdbc.Driver"
         ds.url = "jdbc:jtds:sybase://host"
         fails(BoundaryFailure.UnsupportedDriver("selected")) { auth.interceptConnection(proto(), false) }
-        installFake()
+        installFake(completeInProcess = false)
         ds.url = "jdbc:jtds:sqlserver://host/test;ssl=authenticate"
         val attempt = proto(stub<RemoteDriver> { method, _ ->
             check(method == "shouldInitLogConnectionProperties")
@@ -516,7 +519,7 @@ class BoundaryAuthProviderTest : FakeDatabaseTest() {
     }
 
     fun testOtherFailureThrowsWithoutRetry() {
-        installFake()
+        installFake(completeInProcess = false)
         val proto = open()
         fails(BoundaryFailure.ConnectionFailed("42000")) {
             auth.handleConnectionFailure(proto, SQLException(TOKEN, "42000"), false, 0)
@@ -575,6 +578,13 @@ class BoundaryAuthProviderTest : FakeDatabaseTest() {
 
     fun testHandleConnectedAttachesProvisional() {
         installFake()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        Disposer.register(testRootDisposable) { scope.cancel() }
+        ApplicationManager.getApplication().replaceService(
+            BoundaryConnections::class.java,
+            BoundaryConnections(scope, 3.minutes, provisionalInterval = 100.milliseconds),
+            testRootDisposable,
+        )
         val checks = AtomicInteger()
         attach(connection {
             if (checks.incrementAndGet() == 1) throw java.rmi.RemoteException("Inconclusive")
@@ -637,7 +647,7 @@ class BoundaryAuthProviderTest : FakeDatabaseTest() {
     }
 
     fun testSecretsNotInPersistedProperties() {
-        installFake()
+        installFake(completeInProcess = false)
         val proto = open()
         try {
             assertEquals(setOf("boundary.targetId"), ds.additionalPropertiesNames)

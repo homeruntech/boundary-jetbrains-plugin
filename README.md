@@ -24,7 +24,8 @@ JetBrains drivers trust the server certificate. jTDS keeps its `ssl` setting exc
 
 ## Install
 
-Install from the direct link to the hidden JetBrains Marketplace plugin (to be added at the first upload).
+Install from the hidden JetBrains Marketplace page: https://plugins.jetbrains.com/plugin/37486-boundary-for-database-tools
+(available after JetBrains approves the upload).
 After installing, you receive updates through the IDE.
 
 ## First use

@@ -168,7 +168,7 @@ class SignInTest {
             System.setOut(captured)
             System.setErr(captured)
             try {
-                signIn(fake)
+                signIn(fake, useRealProcesses = true)
             } finally {
                 System.setOut(originalOut)
                 System.setErr(originalErr)
@@ -294,6 +294,7 @@ class SignInTest {
         fake: FakeBoundaryScript.Run,
         authMethodId: String? = null,
         inherited: Map<String, String> = emptyMap(),
+        useRealProcesses: Boolean = false,
         onAuthenticate: (Process) -> Unit = {},
     ): BoundaryFailure? {
         val client = Path.of("test tools", "boundary").toAbsolutePath()
@@ -303,6 +304,9 @@ class SignInTest {
         val launcher = object : ProcessLauncher {
             override fun start(spec: LaunchSpec): Process {
                 val arguments = spec.command.drop(1)
+                if (!useRealProcesses && inherited.isEmpty() && arguments.first() != "authenticate") {
+                    return fake.completeCommand(spec)
+                }
                 // The version probe builds its own environment from System.getenv().
                 val environment = if (arguments.first() == "version") spec.environment + fakeEnvironment else spec.environment
                 val process = system.start(LaunchSpec(fake.executable() + arguments, environment))

@@ -8,7 +8,7 @@ import org.jetbrains.annotations.PropertyKey
 @NonNls
 private const val BUNDLE = "messages.BoundaryBundle"
 
-object BoundaryBundle : DynamicBundle(BUNDLE) {
+object BoundaryBundle : DynamicBundle(BoundaryBundle::class.java, BUNDLE) {
     @JvmStatic
     fun message(@PropertyKey(resourceBundle = BUNDLE) key: String, vararg params: Any): String =
         getMessage(key, *params)

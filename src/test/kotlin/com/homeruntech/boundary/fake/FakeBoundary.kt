@@ -34,11 +34,34 @@ fun main(args: Array<String>) {
         Thread.sleep(60_000)
         return
     }
-    val environment = System.getenv()
+    val invocation = prepareInvocation(args.toList(), System.getenv()) ?: exitProcess(2)
+    Runtime.getRuntime().addShutdownHook(Thread(invocation::ended))
+    val response = invocation.response ?: exitProcess(2)
+    Thread.sleep(response.getValue("delayMs").jsonPrimitive.long)
+    if (invocation.command == "connect") {
+        val startup = response["startup"]?.jsonObject
+        if (startup != null || response.getValue("bindFails").jsonPrimitive.boolean) {
+            exitProcess(connect(args, invocation.record, invocation.index, response, startup))
+        }
+    }
+    writeOutput(response)
+    exitProcess(response.getValue("exit").jsonPrimitive.int)
+}
+
+internal class RecordedInvocation(
+    val command: String,
+    val index: Int,
+    val record: FakeRecord,
+    val response: JsonObject?,
+) {
+    fun ended() = record.event("ended", command, index)
+}
+
+internal fun prepareInvocation(args: List<String>, environment: Map<String, String>): RecordedInvocation? {
     val script = Json.parseToJsonElement(Files.readString(Path.of(environment.getValue("FAKE_BOUNDARY_SCRIPT")))).jsonObject
     val record = FakeRecord(Path.of(environment.getValue("FAKE_BOUNDARY_RECORD")))
     val command = FAKE_COMMANDS.firstOrNull { args.take(it.count { c -> c == ' ' } + 1).joinToString(" ") == it }
-        ?: exitProcess(2)
+        ?: return null
     val expectedToken = script.getValue("proxyToken").jsonPrimitive.content
     val removed = environment["FAKE_BOUNDARY_REMOVED"].orEmpty().split(',').filter(String::isNotEmpty)
     val token = environment["BOUNDARY_CONNECT_AUTHZ_TOKEN"]
@@ -50,18 +73,8 @@ fun main(args: Array<String>) {
             for (name in removed) put(name, environment.keys.none { it.equals(name, ignoreCase = true) })
         })
     }
-    Runtime.getRuntime().addShutdownHook(Thread { record.event("ended", command, index) })
     val response = script.getValue("commands").jsonObject[command]?.jsonArray?.getOrNull(index)?.jsonObject
-        ?: exitProcess(2)
-    Thread.sleep(response.getValue("delayMs").jsonPrimitive.long)
-    if (command == "connect") {
-        val startup = response["startup"]?.jsonObject
-        if (startup != null || response.getValue("bindFails").jsonPrimitive.boolean) {
-            exitProcess(connect(args, record, index, response, startup))
-        }
-    }
-    writeOutput(response)
-    exitProcess(response.getValue("exit").jsonPrimitive.int)
+    return RecordedInvocation(command, index, record, response)
 }
 
 private fun connect(args: Array<String>, record: FakeRecord, index: Int, response: JsonObject, startup: JsonObject?): Int {
