@@ -5,17 +5,15 @@
     <name>Boundary for Database Tools</name>
     <vendor>Homerun Technologies</vendor>
     <description><![CDATA[
-<p>Connect JetBrains Database Tools data sources through HashiCorp Boundary, with credentials brokered for every
-session.</p>
+<p>Connect to SQL Server through HashiCorp Boundary without copying a database password or starting a local proxy by hand.</p>
+<p>Sign in with your organization's OIDC provider, choose a Boundary target and open a query console in DataGrip, Rider, GoLand or IntelliJ IDEA Ultimate.</p>
 <ul>
-  <li>Pick a Boundary target and create a data source in a few clicks.</li>
-  <li>Sign in with your organization's OIDC provider, using the Boundary CLI or Boundary Desktop.</li>
-  <li>Boundary provides database credentials for each session. Connections to the same data source can share a
-    session and its local proxy. The plugin does not save the database password.</li>
-  <li>The plugin ends the session when its last connection closes or you exit the IDE.</li>
-  <li>SQL Server with the Microsoft JDBC, JetBrains .NET and jTDS drivers.</li>
+  <li><b>Browse targets</b> by organization and project, then pick a database you can access.</li>
+  <li><b>Keep your consoles</b> by switching an existing SQL Server data source to Boundary.</li>
+  <li><b>Choose your driver:</b> Microsoft JDBC, JetBrains .NET or jTDS.</li>
 </ul>
-<p>Requires the Boundary CLI or Boundary Desktop and access to a Boundary controller.</p>
+<p>Boundary supplies credentials for each session. The plugin starts a local proxy and passes the credentials to the driver without saving the database password. Connections to the same data source can share a session. The plugin ends it when the last connection closes or you exit the IDE.</p>
+<p><b>Requirements:</b> Enable Database Tools and install Boundary Desktop or the standalone Boundary CLI (0.19.5+). You need access to a Boundary target that provides SQL Server credentials.</p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
