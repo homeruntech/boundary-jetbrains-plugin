@@ -10,6 +10,8 @@
 # MARKETPLACE_FIRST_UPLOAD_DONE to true after that upload to automate later ones.
 
 name: Release
+permissions: {}
+
 'on':
   workflow_dispatch:
     inputs:
@@ -25,31 +27,49 @@ defaults:
     shell: bash
 
 jobs:
-  candidate:
-    name: Sign release candidate
-    if: github.event_name == 'workflow_dispatch'
+  preflight:
+    name: Verify the main Build before requesting release credentials
+    if: >-
+      github.repository == 'homeruntech/boundary-jetbrains-plugin' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')))
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # Read the gate from main, not from a tag that has yet to be checked.
+          ref: refs/heads/main
           persist-credentials: false
-
-      - name: Require a successful Build for this commit
+          sparse-checkout: .github/scripts
+      - name: Require a successful Build for this exact commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/require-successful-build.sh
 
-      - uses: actions/setup-java@v6
+  candidate:
+    name: Sign release candidate
+    needs: preflight
+    if: github.event_name == 'workflow_dispatch'
+    environment: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: zulu
           java-version: 21
 
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
-          cache-read-only: true
+          cache-disabled: true
 
       - name: Sign plugin
         env:
@@ -78,7 +98,7 @@ jobs:
           printf 'archive=%s\nsha=%s\n' "$archive" "$sha" >> "$GITHUB_OUTPUT"
 
       - name: Upload signed candidate
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: signed-candidate-${{ steps.candidate.outputs.sha }}
           path: |
@@ -96,7 +116,9 @@ jobs:
 
   release:
     name: Attach and publish reviewed candidate
+    needs: preflight
     if: github.event_name == 'release'
+    environment: release
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -104,15 +126,10 @@ jobs:
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-
-      - name: Require a successful Build for the tagged commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/require-successful-build.sh
 
       - name: Download and verify reviewed candidate
         id: reviewed
@@ -129,7 +146,8 @@ jobs:
 
           if ! gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" |
             jq -e --arg commit "$GITHUB_SHA" '
-              .event == "workflow_dispatch" and .conclusion == "success" and .head_sha == $commit
+              .event == "workflow_dispatch" and .head_branch == "main"
+              and .conclusion == "success" and .head_sha == $commit
               and (.path | split("@")[0]) == ".github/workflows/release.yml"
             ' > /dev/null; then
             echo "::error::The candidate must come from a successful Release dispatch on the tagged commit."
@@ -170,16 +188,16 @@ jobs:
             gh release upload "$RELEASE_TAG" "$ARCHIVE" --repo "$GITHUB_REPOSITORY"
           fi
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         if: vars.MARKETPLACE_FIRST_UPLOAD_DONE == 'true'
         with:
           distribution: zulu
           java-version: 21
 
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         if: vars.MARKETPLACE_FIRST_UPLOAD_DONE == 'true'
         with:
-          cache-read-only: true
+          cache-disabled: true
 
       - name: Publish the reviewed ZIP to JetBrains Marketplace
         if: vars.MARKETPLACE_FIRST_UPLOAD_DONE == 'true'
