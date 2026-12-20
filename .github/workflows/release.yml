@@ -1,11 +1,7 @@
 # Adapted from the IntelliJ Platform Plugin Template; see NOTICE.
 # Dispatch Release at a commit with a successful main-branch Build, with the version without a leading "v".
-# Review the signed candidate ZIP, then paste these two lines from the run summary
-# into the GitHub release notes before publishing (use tag v<version):
-# Candidate run: <Actions run ID>
-# SHA-256: <64-character ZIP checksum>
-# The release job downloads that run's SHA-named artifact and checks its bytes,
-# tag commit and version. Publish before the artifact expires; no ZIP is rebuilt.
+# Review the signed ZIP and checksum on the draft before publishing it.
+# The release job checks the published assets against the exact candidate before Marketplace upload.
 # The owner uploads the first candidate to Marketplace manually as Hidden. Set
 # MARKETPLACE_FIRST_UPLOAD_DONE to true after that upload to automate later ones.
 
@@ -19,6 +15,10 @@ permissions: {}
         description: Expected plugin version, without the v prefix
         required: true
         type: string
+      sign_only:
+        description: Test signing only (no GitHub release draft)
+        type: boolean
+        default: false
   release:
     types: [published]
 
@@ -57,6 +57,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      sha: ${{ steps.candidate.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -97,6 +99,12 @@ jobs:
           printf '%s  %s\n' "$sha" "${archive##*/}" > "$archive.sha256"
           printf 'archive=%s\nsha=%s\n' "$archive" "$sha" >> "$GITHUB_OUTPUT"
 
+      - name: Render versioned release notes
+        if: ${{ !inputs.sign_only }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: ./gradlew getChangelog --project-version="$VERSION" --no-header --quiet --console=plain --output-file=build/distributions/notes.md
+
       - name: Upload signed candidate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -104,25 +112,48 @@ jobs:
           path: |
             ${{ steps.candidate.outputs.archive }}
             ${{ steps.candidate.outputs.archive }}.sha256
+            build/distributions/notes.md
           if-no-files-found: error
           overwrite: true
 
-      - name: Write release notes metadata
+      - name: Record the signing result
         env:
           SHA: ${{ steps.candidate.outputs.sha }}
         run: |
-          printf 'Copy both lines into the release notes after reviewing the ZIP:\n\n```\nCandidate run: %s\nSHA-256: %s\n```\n' \
+          printf '```\nCandidate run: %s\nSHA-256: %s\n```\n' \
             "$GITHUB_RUN_ID" "$SHA" >> "$GITHUB_STEP_SUMMARY"
 
+  draft:
+    name: Attach signed ZIP and checksum to a new draft
+    needs: candidate
+    if: github.event_name == 'workflow_dispatch' && !inputs.sign_only
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Create and verify draft assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ needs.candidate.outputs.sha }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "signed-candidate-$SHA" --dir reviewed
+          python3 .github/scripts/release_assets.py "$GITHUB_REPOSITORY" "$VERSION" reviewed/*-signed.zip "$SHA" \
+            --notes reviewed/notes.md --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+
   release:
-    name: Attach and publish reviewed candidate
+    name: Verify published assets and optionally upload to Marketplace
     needs: preflight
     if: github.event_name == 'release'
     environment: release
     runs-on: ubuntu-latest
     permissions:
       actions: read
-      contents: write
+      contents: read
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name }}
     steps:
@@ -170,23 +201,15 @@ jobs:
           python3 .github/scripts/check-plugin-version.py "${RELEASE_TAG#v}" "$archive"
           printf 'archive=%s\nsha=%s\n' "$archive" "$sha" >> "$GITHUB_OUTPUT"
 
-      - name: Attach the reviewed ZIP to the GitHub release
+      - name: Verify the published GitHub release assets
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ github.event.release.id }}
           ARCHIVE: ${{ steps.reviewed.outputs.archive }}
           SHA: ${{ steps.reviewed.outputs.sha }}
         run: |
-          existing=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" |
-            jq -r --arg name "${ARCHIVE##*/}" '.assets[] | select(.name == $name) | .digest // "unknown"')
-          if [[ "$existing" == "sha256:$SHA" ]]; then
-            echo "The reviewed ZIP is already attached."
-          elif [[ -n "$existing" ]]; then
-            echo "::error::An asset with the same name is already attached, but its checksum does not match."
-            exit 1
-          else
-            gh release upload "$RELEASE_TAG" "$ARCHIVE" --repo "$GITHUB_REPOSITORY"
-          fi
+          python3 .github/scripts/release_assets.py "$GITHUB_REPOSITORY" "${RELEASE_TAG#v}" "$ARCHIVE" "$SHA" \
+            --release-id "$RELEASE_ID"
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         if: vars.MARKETPLACE_FIRST_UPLOAD_DONE == 'true'
