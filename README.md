@@ -17,9 +17,10 @@ your IDE's schema browser and query console as usual.
 
 - **JetBrains Marketplace:** Open the [direct plugin link](https://plugins.jetbrains.com/plugin/37486-boundary-for-database-tools).
   The listing is hidden from search. Installation becomes available after JetBrains approves the release.
-- **From disk:** If you have a `-signed.zip` from a [GitHub release](https://github.com/homeruntech/boundary-jetbrains-plugin/releases)
-  or your team, open **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select the ZIP without
-  extracting it. GitHub's **Source code** archives are not installable plugins.
+- **From disk:** Open [GitHub Releases](https://github.com/homeruntech/boundary-jetbrains-plugin/releases)
+  and download `boundary-jetbrains-plugin-<version>-signed.zip` under **Assets**. In the IDE, open
+  **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select that ZIP without extracting it.
+  The `.sha256` file is for verification. GitHub's **Source code** archives are not installable plugins.
 
 <details>
 <summary>Verify the original 1.0.0 download</summary>
