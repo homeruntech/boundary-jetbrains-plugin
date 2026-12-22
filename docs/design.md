@@ -196,8 +196,9 @@ Picked: B. The owner chose it on 2026-12-17, with one amendment from the owner: 
 - Distribution: a hidden JetBrains Marketplace plugin under a `homeruntech` vendor organization (owner's decision,
   2026-12-17, over a self-hosted `updatePlugins.xml`). CI builds and signs every release. The owner uploads the
   first signed release by hand and selects Hidden in that upload; CI uploads the later releases with a Marketplace
-  token. Each upload passes JetBrains' review. Source publication does not change the listing's visibility.
-  The listing remains accessible by direct link. Updates do not request a separate version-level hold.
+  token. Each upload passes JetBrains' review. The owner made the listing public on
+  2026-12-22, after the source was published and JetBrains approved 1.0.0; this cannot be undone. Updates do not
+  request a separate version-level hold.
 
 ### 5.2 Boundary client discovery
 

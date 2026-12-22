@@ -25,9 +25,9 @@ vendor Homerun Technologies. Version 1.0.0 was uploaded manually on 2026-12-18. 
    variable `MARKETPLACE_FIRST_UPLOAD_DONE=true`. Only the upload step receives the token. Leave the
    variable unset for GitHub-only distribution. The ZIP and checksum are attached in either case.
 
-The [Hidden listing and hidden updates](https://plugins.jetbrains.com/docs/marketplace/hidden-plugin.html)
-are separate controls. The listing is accessible by direct link. **Publish Plugin** permanently unhides it;
-it is not part of the release procedure. Gradle submits updates without an additional version-level hold.
+The Marketplace listing has been public since 2026-12-22 and cannot be
+[hidden](https://plugins.jetbrains.com/docs/marketplace/hidden-plugin.html) again. Gradle submits updates without
+an additional version-level hold, so treat every uploaded version as public.
 
 ## Release a version
 
