@@ -15,8 +15,10 @@ your IDE's schema browser and query console as usual.
 
 ## Install
 
-- **JetBrains Marketplace:** Open the [direct plugin link](https://plugins.jetbrains.com/plugin/37486-boundary-for-database-tools).
-  The listing is hidden from search. Installation becomes available after JetBrains approves the release.
+- **JetBrains Marketplace:** Open the [plugin page](https://plugins.jetbrains.com/plugin/37486-boundary-for-database-tools)
+  and select **Get**. Download the latest version and install the ZIP from disk, as described below. If you allow
+  Marketplace to access your local network, the page can also install the plugin directly in a running IDE.
+  The listing does not appear in Marketplace or IDE search yet, so use the link.
 - **From disk:** Open [GitHub Releases](https://github.com/homeruntech/boundary-jetbrains-plugin/releases)
   and download `boundary-jetbrains-plugin-<version>-signed.zip` under **Assets**. In the IDE, open
   **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select that ZIP without extracting it.
